@@ -11,3 +11,10 @@
 .membership-page{max-width:760px;padding-top:48px;padding-bottom:64px}.membership-page .panel{margin-top:24px}.membership-page h1{font-size:clamp(32px,5vw,48px);line-height:1.15;margin:24px 0}.membership-page p{margin:16px 0}.membership-page .button{margin:12px 12px 12px 0}.membership-page li{margin:10px 0}
 
 .preference-box{border:1px solid #d9dfd6;border-radius:16px;padding:20px;margin:20px 0;min-width:0}.preference-box legend,.preference-box summary,.youth-guide summary{font-weight:700;cursor:pointer}.preference-box select{width:100%;min-height:46px;border:1px solid #cdd4ca;border-radius:8px;background:white;color:#243028;padding:9px}.food-options{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.food-options label{display:flex;align-items:center;gap:6px;text-transform:capitalize}.food-options input{width:18px!important;height:18px!important;min-height:18px!important}.youth-guide{padding:24px}.youth-guide form{max-width:760px}.day li{margin:10px 0}.preference-box .fine{margin-top:12px}@media print{.preference-box, .youth-guide form{display:none}}
+
+.intro .intro-copy{max-width:540px;margin:0 auto;color:#48564d;font-size:17px;line-height:1.5}
+.start-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:20px 0 14px}
+.intro .start-actions{justify-content:center}
+.intro small{display:block;color:#475449;font-size:14px}
+.intro small a{text-decoration:underline}
+@media(max-width:600px){.intro h1{font-size:clamp(28px,7.8vw,42px);letter-spacing:-.045em}.start-actions .button{width:100%}.intro .intro-copy{font-size:16px}}
