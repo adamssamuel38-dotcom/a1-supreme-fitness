@@ -17,7 +17,7 @@ function App(){const [user,setUser]=useState<any>(null);const [loaded,setLoaded]
 useEffect(()=>{if(path==='/logout'){post('logout',{}).then(()=>location.assign('/')).catch(e=>setError(e.message));return;}if(!['/app','/membership'].includes(path)){setLoaded(true);return;}fetch('/api/session',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Could not check your session. Please refresh.');const d=await r.json();setUser(d.user);}).catch(e=>setError(e.message)).finally(()=>setLoaded(true));},[path]);
 if(path==='/shop')return <Shop/>;if(path==='/login')return <Login/>;if(error)return <main className="membership-page"><p role="alert">{error}</p><a href="/login">Sign in</a></main>;
 if(!loaded)return <main className="membership-page">Loading your account…</main>;
-if(path==='/app'&&user)return <Portal email={user.email}/>;
+if(path==='/app'&&user)return <Portal email={user.email} id={user.id}/>;
 if(path==='/membership'||path==='/app')return <Membership user={user}/>;
 return <Home athleteMode={path==='/athletes'}/>;}
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
