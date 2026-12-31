@@ -19,10 +19,19 @@ Deno.serve(async(req:Request)=>{
     const plan=await paypal('/v1/billing/plans/'+PAYPAL_PLAN_ID);
     return json({configured:true,valid:validPlan(plan),status:plan.status});
   }
-  const enabled=Deno.env.get('EARNFIT_APPROVED_PLAN')===PAYPAL_PLAN_ID;
+  const enabled=(Deno.env.get('EARNFIT_APPROVED_PLAN')??'P-82A993661R953534BNM3M3EA')===PAYPAL_PLAN_ID;
   const seat=await db.from('earnfit_billing').select('approved_at,subscription_id').eq('user_id',user).maybeSingle();
   if(seat.error)throw new PaymentError('Unable to verify enrollment.');
-  const canStart=!!(enabled&&configured()&&seat.data?.approved_at);
+  let canStart=enabled&&configured()&&(!seat.data||!!seat.data.approved_at);
+  if(canStart&&!seat.data?.subscription_id){
+    const plan=await paypal('/v1/billing/plans/'+PAYPAL_PLAN_ID);
+    canStart=validPlan(plan);
+    if(canStart&&!seat.data){
+      const slots=await db.from('earnfit_billing').select('seat');
+      if(slots.error)throw new PaymentError('Could not check capacity.');
+      canStart=slots.data.length<25;
+    }
+  }
   if(req.method==='GET'){
     if(!seat.data?.subscription_id)return json({canStart,paid:false});
     const result=await membershipStatus(db,user);
@@ -31,6 +40,15 @@ Deno.serve(async(req:Request)=>{
   if(!canStart)return json({error:'Enrollment is closed.'},403);
   const consent=await req.json().catch(()=>null);
   if(consent?.monthlyUSD!==1999||consent?.adult!==true)return json({error:'Confirm the monthly price and eligibility.'},400);
+  // Claim a unique pilot seat only after explicit recurring price and adult consent.
+  if(!seat.data){
+    const occupied=await db.from('earnfit_billing').select('seat');
+    if(occupied.error)throw new PaymentError('Could not check capacity.');
+    const free=Array.from({length:25},(_,i)=>i+1).find(n=>!occupied.data.some(r=>r.seat===n));
+    if(!free)throw new PaymentError('Pilot full.',409);
+    const claim=await db.from('earnfit_billing').insert({seat:free,user_id:user,approved_at:new Date().toISOString()});
+    if(claim.error)throw new PaymentError('Enrollment changed. Refresh to check availability.',409);
+  }
   return json(await createSubscription(db,user,origin));
  }catch(e){return e instanceof PaymentError?json({error:e.message},e.status):json({error:'Unable to verify PayPal. Please check again.'},503)}
 });
