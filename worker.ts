@@ -51,6 +51,27 @@ export default {async fetch(req:Request,env:Env){
  }else{
   const u=await user();
   if(url.pathname==='/api/session')response=json({user:u?{id:u.id,email:u.email}:null});
+  else if(url.pathname==='/api/earnfit/interest' && u && token){
+   const client=createClient(env.SUPABASE_URL,env.SUPABASE_PUBLISHABLE_KEY,{
+    global:{headers:{Authorization:'Bearer '+token}},
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
+   });
+   const table=()=>client.from('earnfit_interest');
+   if(req.method==='GET'){
+    const result=await table().select('joined_at').eq('user_id',u.id).maybeSingle();
+    response=result.error?json({error:'Waitlist unavailable.'},503):json({joined:!!result.data});
+   }else if(req.method==='POST'){
+    const input=await req.json().catch(()=>null) as {adult?:boolean}|null;
+    if(input?.adult!==true) response=json({error:'Confirm you are 18 or older.'},400);
+    else {
+     const {error}=await table().insert({adult_confirmed:true});
+     response=error && error.code!=='23505'?json({error:'Could not join.'},503):json({joined:true});
+    }
+   }else if(req.method==='DELETE'){
+    const {error}=await table().delete().eq('user_id',u.id);
+    response=error?json({error:'Could not leave.'},503):json({joined:false});
+   }else response=json({error:'Method not allowed.'},405);
+  }
   else if(!u&&!['/api/leads','/api/health'].includes(url.pathname))response=json({error:'Sign in to access your account.'},401);
   else{
    const sandbox=url.pathname==='/api/sandbox/membership';
