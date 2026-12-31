@@ -1,25 +1,44 @@
-// Preview only. Never use browser-entered readings as evidence for a payout.
-type Reading = {id:string; tenths:number; day:number; verified:boolean};
-export function estimate(readings:Reading[], tiered=false) {
-  let low=0, baseline=0, previous=-1, tierPounds=0, earnedCents=0;
-  const seen = new Set<string>();
-  for (const {id,tenths,day,verified} of readings) {
-    if (!verified || seen.has(id)) continue;
-    if (!id || !Number.isSafeInteger(tenths) || tenths<=0 || tenths>20000 ||
-        !Number.isSafeInteger(day) || day<0 || day<previous) throw Error('Invalid measurement');
+export const pilot={seats:25,days:90,intro:1499,regular:1999,cap:1000,minimum:1000};
+export function priceCents(payment:number,founder:boolean){
+  if(!Number.isSafeInteger(payment)||payment<1)throw Error('Invalid payment number');
+  return founder&&payment<=3?pilot.intro:pilot.regular;
+}
+export function payoutCents(balance:number,cancelled=false){
+  if(!Number.isSafeInteger(balance)||balance<0)throw Error('Invalid balance');
+  return cancelled||balance>=pilot.minimum?balance:0;
+}
+export function rate(pounds:number){return Math.min(5,1+Math.floor(pounds/10))}
+// Model only: periods refer to paid billing months, day is elapsed UTC days.
+// Trusted scale verification, eligibility, and an approved goal are prerequisites.
+type Reading={id:string;tenths:number;day:number;period:number;verified:boolean};
+export function estimate(readings:Reading[],goalTenths:number){
+  if(!Number.isSafeInteger(goalTenths)||goalTenths<=0)throw Error('Invalid goal');
+  let low=0,baseline=0,previous=-1,period=0,tierPounds=0,earnedCents=0,monthly=0;
+  const seen=new Set<string>();
+  for(const r of readings){
+    const {id,tenths,day,verified}=r;
+    if(!verified||seen.has(id))continue;
+    if(!id||!Number.isSafeInteger(tenths)||tenths<=0||tenths>20000||
+      !Number.isSafeInteger(day)||day<0||day<previous||
+      !Number.isSafeInteger(r.period)||r.period<1||r.period<period)throw Error('Invalid measurement');
     seen.add(id);
-    if (previous<0) baseline=low=tenths;
-    if (day-previous>=21) tierPounds=0;
+    if(previous<0){
+      if(tenths<=goalTenths)throw Error('Goal already reached');
+      baseline=low=tenths;
+    }
+    if(r.period!==period){monthly=0;period=r.period}
+    if(day-previous>=21)tierPounds=0;
     previous=day;
     const old=Math.floor((baseline-low)/10);
-    low=Math.min(low,tenths);
+    low=Math.max(goalTenths,Math.min(low,tenths));
     const current=Math.floor((baseline-low)/10);
     for(let i=old;i<current;i++){
-      earnedCents+=100*(tiered?1+Math.floor(tierPounds/10):1);
-      tierPounds++;
+      const credit=Math.min(pilot.cap-monthly,100*rate(tierPounds++));
+      monthly+=credit;
+      earnedCents+=credit;
     }
   }
-  return {earnedCents, pounds:Math.floor((baseline-low)/10)};
+  return {earnedCents,pounds:Math.floor((baseline-low)/10)};
 }
 
 // Simulate a separately funded rewards reserve. No fee can be used as a deposit.
