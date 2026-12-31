@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {estimate,reconcile,priceCents,payoutCents,rate} from '../lib/premium.ts';
+import {forecast,exampleForecast,reservePerCycle,estimate,reconcile,priceCents,payoutCents,rate} from '../lib/premium.ts';
 const reading=(id,tenths,day,period=1,verified=true)=>({id,tenths,day,period,verified});
 test('do not pay twice, carry fractional losses, ignore manual entries and stop at goal',()=>{
  const r=estimate([reading('a',2000,0),reading('b',1985,7),reading('b',1985,7),
@@ -33,4 +33,26 @@ test('fees cannot back a hold; isolate member balances and replay safely',()=>{
  assert.equal(result.balances.get('A'),100);
  assert.equal(result.paid,400);
  assert.equal(result.fees,1499);
+});
+
+test('three founder cycles: pay once after rollover and no scale purchase', () => {
+  const demo = exampleForecast('weekly', false);
+  assert.deepEqual(demo.months.map(m => m.credit), [400,400,600]);
+  assert.deepEqual(demo.months.map(m => m.due), [0,0,1400]);
+  assert.equal(demo.fees,4497);
+  assert.equal(demo.cost,3097);
+  assert.equal(exampleForecast('flat',false).cost,4497);
+  assert.equal(reservePerCycle,25000);
+});
+test('gap resets only the tier; cancellation settles the remaining cents once', () => {
+  assert.equal(exampleForecast('gap',false).paid,1200);
+  const r = [reading('a',2000,0),reading('b',1960,14)];
+  const open = forecast(r,1800,false);
+  assert.equal(open.balance,400);
+  assert.equal(exampleForecast("small",true).cost,4097);
+  assert.equal(open.paid,0);
+  const closed = forecast(r,1800,true);
+  assert.equal(closed.balance,0);
+  assert.deepEqual(closed.months.map(m => m.due),[0,0,400]);
+  assert.throws(() => forecast([reading('a',2000,90,4)],1800,true), /Outside pilot/);
 });

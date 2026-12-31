@@ -51,6 +51,34 @@ export default {async fetch(req:Request,env:Env){
  }else{
   const u=await user();
   if(url.pathname==='/api/session')response=json({user:u?{id:u.id,email:u.email}:null});
+  else if(url.pathname==='/api/earnfit/photos' && u && token){
+   const db=createClient(env.SUPABASE_URL,env.SUPABASE_PUBLISHABLE_KEY,{
+    global:{headers:{Authorization:'Bearer '+token}},
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
+   });
+   const table=()=>db.from('earnfit_photos');
+   const id=url.searchParams.get('id');
+   if(id!==null&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))return json({error:'Invalid photo.'},400);
+   if(req.method==='GET' && id){
+    const {data,error}=await table().select('jpeg').eq('user_id',u.id).eq('id',id).maybeSingle();
+    response=error||!data?json({error:'Photo unavailable.'},404):json(data);
+   }else if(req.method==='GET'){
+    const {data,error}=await table().select('id,logged_at,pounds_tenths').eq('user_id',u.id).order('logged_at',{ascending:false}).limit(1000);
+    response=error?json({error:'History unavailable.'},503):json({rows:data});
+   }else if(req.method==='DELETE'&&id){
+    const {error}=await table().delete().eq('user_id',u.id).eq('id',id);
+    response=error?json({error:'Could not remove photo.'},503):json({ok:true});
+   }else if(req.method==='POST'){
+    const size=Number(req.headers.get('content-length'));
+    if(!size||size>160000)return json({error:'Check your photo size.'},413);
+    const body=await req.json().catch(()=>null) as {jpeg?:string;tenths?:number;consent?:boolean}|null;
+    if(!body||body.consent!==true||typeof body.jpeg!=='string'||body.jpeg.length>155000||
+       !body.jpeg.startsWith('/9j/')||typeof body.tenths!=='number'||!Number.isSafeInteger(body.tenths)||
+       body.tenths<1||body.tenths>20000)return json({error:'Check the photo, consent and weight.'},400);
+    const {error}=await table().insert({jpeg:body.jpeg,pounds_tenths:body.tenths,consent:true});
+    response=!error?json({ok:true}):error.code==='23505'?json({error:'One entry per UTC day. Use a new photo or delete the incorrect entry first.'},409):json({error:'Could not save. Check history before retrying.'},503);
+   }else response=json({error:'Method not allowed.'},405);
+  }
   else if(url.pathname==='/api/earnfit/interest' && u && token){
    const client=createClient(env.SUPABASE_URL,env.SUPABASE_PUBLISHABLE_KEY,{
     global:{headers:{Authorization:'Bearer '+token}},
