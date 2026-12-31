@@ -13,15 +13,15 @@ test('cap monthly awards without paying the excess in a later month',()=>{
  assert.equal(estimate([...series,reading('e',1870,56,2)],1600).earnedCents,1300);
  assert.equal(rate(50),5);
 });
-test('founders price, renewal and final payout',()=>{
- assert.deepEqual([1,2,3,4].map(n=>priceCents(n,true)),[1499,1499,1499,1999]);
- assert.equal(priceCents(1,false),1999);
+test('flat price, renewal and final payout',()=>{
+ assert.deepEqual([1,2,3,4].map(n=>priceCents(n)),[1999,1999,1999,1999]);
+ assert.throws(()=>priceCents(0),/Invalid payment/);
  assert.equal(payoutCents(900),0);
  assert.equal(payoutCents(900,true),900);
  assert.equal(payoutCents(1100),1100);
 });
 test('fees cannot back a hold; isolate member balances and replay safely',()=>{
- const fee={id:'1',member:'A',type:'fee',cents:1499};
+ const fee={id:'1',member:'A',type:'fee',cents:1999};
  const funding={id:'2',member:'A1SF',type:'fund',cents:600};
  const hold={id:'3',member:'A',type:'reserve',cents:500};
  const payout={id:'4',member:'A',type:'pay',cents:400};
@@ -32,16 +32,16 @@ test('fees cannot back a hold; isolate member balances and replay safely',()=>{
  assert.equal(result.available,100);
  assert.equal(result.balances.get('A'),100);
  assert.equal(result.paid,400);
- assert.equal(result.fees,1499);
+ assert.equal(result.fees,1999);
 });
 
-test('three founder cycles: pay once after rollover and no scale purchase', () => {
+test('three monthly cycles: pay once after rollover and no scale purchase', () => {
   const demo = exampleForecast('weekly', false);
   assert.deepEqual(demo.months.map(m => m.credit), [400,400,600]);
   assert.deepEqual(demo.months.map(m => m.due), [0,0,1400]);
-  assert.equal(demo.fees,4497);
-  assert.equal(demo.cost,3097);
-  assert.equal(exampleForecast('flat',false).cost,4497);
+  assert.equal(demo.fees,5997);
+  assert.equal(demo.cost,4597);
+  assert.equal(exampleForecast('flat',false).cost,5997);
   assert.equal(reservePerCycle,25000);
 });
 test('gap resets only the tier; cancellation settles the remaining cents once', () => {
@@ -49,7 +49,7 @@ test('gap resets only the tier; cancellation settles the remaining cents once', 
   const r = [reading('a',2000,0),reading('b',1960,14)];
   const open = forecast(r,1800,false);
   assert.equal(open.balance,400);
-  assert.equal(exampleForecast("small",true).cost,4097);
+  assert.equal(exampleForecast("small",true).cost,5597);
   assert.equal(open.paid,0);
   const closed = forecast(r,1800,true);
   assert.equal(closed.balance,0);

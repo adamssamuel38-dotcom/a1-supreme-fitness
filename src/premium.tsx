@@ -26,15 +26,15 @@ export default function Premium({signedIn}:{signedIn:boolean}){
     <h2 style={{fontSize:'clamp(36px,7vw,62px)',lineHeight:1.1,marginTop:14,color:'white'}}>EarnFit</h2>
     <p style={{color:'white'}}>A {pilot.days}-day pilot for {pilot.seats} adults. Earn $1 per verified pound to start, up to $10 per billing month. Rewards never cover the full fee.</p>
     <div style={{padding:20,background:'#203f34',borderRadius:14}}>
-      <strong style={{fontSize:26,color:'#c1f658'}}>{usd(priceCents(1,true))}/month</strong>
-      <p style={{color:'white'}}>Founding price for three payments. Then {usd(priceCents(4,true))}/month if you continue. Planned benefits include 10% off eligible shop items.</p>
+      <strong style={{fontSize:26,color:'#c1f658'}}>{usd(priceCents(1))}/month</strong>
+      <p style={{color:'white'}}>Same price from the first payment. Renews monthly until canceled. Planned benefits include 10% off eligible shop items.</p>
       <span>Use your own scale. Log a display photo in the app’s EarnFit tab. No new scale required. Photo logs are not verified rewards.</span>
     </div>
     <details style={{margin:'20px 0'}}>
       <summary style={{cursor:'pointer',fontWeight:700}}>How rewards would work</summary>
       <ul>{[0,10,20,30,40].map(n=><li key={n}>{n===40?'41+':(n+1)+'–'+(n+10)} lb: ${rate(n)} per new whole pound</li>)}</ul>
       <p style={{color:'white'}}>Only new verified losses toward your approved goal count. Regained pounds cannot earn twice. Amounts above the monthly cap do not carry over.</p>
-      <p style={{color:'white'}}>After 21 days without a verified weigh-in, your rate resets to $1. Earned balances stay yours. Monthly payouts start at $10. Smaller balances roll over or settle at cancellation.</p>
+      <p style={{color:'white'}}>After 21 days without a verified weigh-in, your rate resets to $1. Earned balances stay yours. We’ll review rewards manually each month. Payouts start at $10. Smaller balances roll over or settle at cancellation.</p>
     </details>
     <PilotPreview />
     <p style={{color:'white'}}>The waitlist is free. Joining records interest only, with no guaranteed spot, subscription or rewards. Workouts and meal plans remain free.</p>
@@ -80,9 +80,9 @@ function PilotPreview() {
         </div>)}
         <p style={{color:'white'}}>Fees {usd(demo.fees)} − payouts {usd(demo.paid)}</p>
         <strong style={{color:'#c1f658',fontSize:22}}>Estimated net cost: {usd(demo.cost)}</strong>
-        <p style={{color:'white'}}>{end?'Cancellation settles any remaining rewards.':'Unpaid rewards roll over. Continuing would cost '+usd(priceCents(4,true))+' per month.'}</p>
+        <p style={{color:'white'}}>{end?'Cancellation settles any remaining rewards.':'Unpaid rewards roll over. Continuing would cost '+usd(priceCents(4))+' per month.'}</p>
       </div>
-      <small>Assumes three 30-day billing cycles and successful payouts. Excludes taxes and shop discounts.</small>
+      <small>Assumes three 30-day billing cycles and manual settlement of eligible balances. Excludes taxes and shop discounts.</small>
     </div>
   </details>;
 }

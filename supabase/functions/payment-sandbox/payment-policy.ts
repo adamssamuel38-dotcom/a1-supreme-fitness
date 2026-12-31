@@ -2,13 +2,12 @@ export let PAYPAL_PLAN_ID='';
 export const PAYPAL_CLIENT_ID=typeof Deno==='undefined'?'':Deno.env.get('PAYPAL_SANDBOX_CLIENT_ID')||'';
 export function setPlan(id:string){PAYPAL_PLAN_ID=id;}
 export const billingCycles=[
- {frequency:{interval_unit:'MONTH',interval_count:1},tenure_type:'TRIAL',sequence:1,total_cycles:3,pricing_scheme:{fixed_price:{value:'14.99',currency_code:'USD'}}},
- {frequency:{interval_unit:'MONTH',interval_count:1},tenure_type:'REGULAR',sequence:2,total_cycles:0,pricing_scheme:{fixed_price:{value:'19.99',currency_code:'USD'}}}
+ {frequency:{interval_unit:'MONTH',interval_count:1},tenure_type:'REGULAR',sequence:1,total_cycles:0,pricing_scheme:{fixed_price:{value:'19.99',currency_code:'USD'}}}
 ];
 export function validPlan(plan:any){
  const cycles=plan.billing_cycles;
  return plan.id===PAYPAL_PLAN_ID && plan.status==='ACTIVE' && Array.isArray(cycles) &&
-  cycles.length===2 && billingCycles.every(expected=>{
+  cycles.length===1 && billingCycles.every(expected=>{
    const cycle=cycles.find(c=>c.sequence===expected.sequence);
    const amount=cycle?.pricing_scheme?.fixed_price;
    return cycle?.tenure_type===expected.tenure_type && cycle.total_cycles===expected.total_cycles &&
@@ -24,10 +23,9 @@ export function paidThrough(subscription:any,transactions:any[],binding:{subscri
  if(!Number.isFinite(last)||last>now)return null;
  const executions=subscription.billing_info?.cycle_executions;
  if(!Array.isArray(executions))return null;
- const intro=executions.find(c=>c.tenure_type==='TRIAL'&&c.sequence===1)?.cycles_completed;
- const regular=executions.find(c=>c.tenure_type==='REGULAR'&&c.sequence===2)?.cycles_completed??0;
- if(!Number.isInteger(intro)||intro<1||intro>3||!Number.isInteger(regular)||regular<0||(regular>0&&intro!==3))return null;
- const expected=regular>0?19.99:14.99;
+ const regular=executions.find(c=>c.tenure_type==='REGULAR'&&c.sequence===1)?.cycles_completed;
+ if(executions.length!==1||!Number.isInteger(regular)||regular<1)return null;
+ const expected=Number(billingCycles[0].pricing_scheme.fixed_price.value);
  const amount=subscription.billing_info.last_payment.amount;
  if(amount?.currency_code!=='USD'||Number(amount.value)!==expected)return null;
  const matching=transactions.find(t=>t.id&&t.status==='COMPLETED'&&Date.parse(t.time)===last&&t.amount_with_breakdown?.gross_amount?.currency_code==='USD'&&Number(t.amount_with_breakdown.gross_amount.value)===expected);
