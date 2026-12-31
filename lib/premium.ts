@@ -1,7 +1,7 @@
-export const pilot={seats:25,days:90,intro:1499,regular:1999,cap:1000,minimum:1000};
-export function priceCents(payment:number,founder:boolean){
+export const pilot={seats:25,days:90,regular:1999,cap:1000,minimum:1000};
+export function priceCents(payment:number){
   if(!Number.isSafeInteger(payment)||payment<1)throw Error('Invalid payment number');
-  return founder&&payment<=3?pilot.intro:pilot.regular;
+  return pilot.regular;
 }
 export function payoutCents(balance:number,cancelled=false){
   if(!Number.isSafeInteger(balance)||balance<0)throw Error('Invalid balance');
@@ -92,7 +92,7 @@ export function forecast(readings: Reading[], goalTenths: number, settleAtEnd: b
     earned = total.earnedCents;
     const due = payoutCents(earned - paid, period === 3 && settleAtEnd);
     paid += due;
-    const fee = priceCents(period, true);
+    const fee = priceCents(period);
     fees += fee;
     return {period, fee, credit, due, balance: earned - paid};
   });

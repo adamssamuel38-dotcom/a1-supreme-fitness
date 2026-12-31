@@ -20,7 +20,7 @@ Deno.serve(async(req:Request)=>{
   let plan=config.data.plan_id;
   if(!plan&&req.method==='POST'){
    const product=await paypal('/v1/catalogs/products','POST',{name:'A1SF EarnFit sandbox',type:'SERVICE',category:'SOFTWARE'},config.data.request_id+'-ef-product');
-   const created=await paypal('/v1/billing/plans','POST',{product_id:product.id,name:'EarnFit founding membership TEST',status:'ACTIVE',billing_cycles:billingCycles,payment_preferences:{auto_bill_outstanding:false,setup_fee:{value:'0',currency_code:'USD'},payment_failure_threshold:2}},config.data.request_id+'-ef-plan');
+   const created=await paypal('/v1/billing/plans','POST',{product_id:product.id,name:'EarnFit monthly TEST',status:'ACTIVE',billing_cycles:billingCycles,payment_preferences:{auto_bill_outstanding:false,setup_fee:{value:'0',currency_code:'USD'},payment_failure_threshold:2}},config.data.request_id+'-ef1999');
    if(typeof created.id!=='string'||!created.id.startsWith('P-'))throw Error('Sandbox plan creation failed.');
    const save=await db.from('sandbox_payment_config').update({plan_id:created.id}).eq('id',1).is('plan_id',null);
    if(save.error)throw Error('Could not save sandbox plan.');
