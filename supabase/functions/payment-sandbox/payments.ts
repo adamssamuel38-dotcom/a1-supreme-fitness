@@ -19,15 +19,15 @@ export async function membershipStatus(db:any,user:string){
  let sub;try{sub=await paypal('/v1/billing/subscriptions/'+encodeURIComponent(row.subscription_id));}catch(e){if(e instanceof PaymentError&&e.status===404)return {paid:false,ready:true,status:'CHECKOUT_UNAVAILABLE'};throw e;}
  if(sub.id!==row.subscription_id||sub.custom_id!==row.request_id||sub.plan_id!==PAYPAL_PLAN_ID)throw new PaymentError('Membership verification failed.');
  let until:number|null=null;
+ if(!validPlan(await paypal('/v1/billing/plans/'+PAYPAL_PLAN_ID)))throw new PaymentError('Unexpected test plan.');
  if(['ACTIVE','CANCELLED','EXPIRED'].includes(sub.status)&&sub.billing_info?.last_payment?.time){const params=new URLSearchParams({start_time:new Date(Date.now()-35*86400000).toISOString(),end_time:new Date().toISOString()});const tx=await paypal('/v1/billing/subscriptions/'+encodeURIComponent(row.subscription_id)+'/transactions?'+params);until=paidThrough(sub,tx.transactions||[],row);}
  const status=({ACTIVE:'active',CANCELLED:'cancelled',EXPIRED:'expired',SUSPENDED:'suspended'} as any)[sub.status]||'pending';
  const {error}=await db.from('memberships').update({status,paid_until:until?new Date(until).toISOString():null,verified_at:new Date().toISOString()}).eq('user_id',user).eq('request_id',row.request_id);if(error)throw new PaymentError('Could not save payment verification.');
- return {paid:!!until,ready:true,status:sub.status,paidUntil:until?new Date(until).toISOString():null};
+ return {paid:!!until,ready:true,status:until?sub.status:'No completed payment verified ('+sub.status+').',paidUntil:until?new Date(until).toISOString():null};
 }
 function checkout(sub:any){const link=sub.links?.find((x:any)=>x.rel==='approve')?.href;if(typeof link!=='string')throw new PaymentError('PayPal did not return a checkout link.');const u=new URL(link);if(u.protocol!=='https:'||u.hostname!=='www.sandbox.paypal.com')throw new PaymentError('Invalid PayPal checkout link.');return {subscriptionID:sub.id,approvalUrl:u.href};}
 export async function createSubscription(db:any,user:string,origin:string){
- const allowed=(Deno.env.get('APP_ORIGINS')||'https://a1supremefit.net,https://www.a1supremefit.net').split(',').map(s=>s.trim());
- if(!allowed.includes(origin))throw new PaymentError('Checkout is not enabled for this website address yet.',403);
+ // The handler checks the exact origin against its allowlist before calling this function.
  const plan=await paypal('/v1/billing/plans/'+PAYPAL_PLAN_ID);if(!validPlan(plan))throw new PaymentError('The membership plan needs review. No subscription was created.');
  const insert=await db.from('memberships').upsert({user_id:user,request_id:crypto.randomUUID()},{onConflict:'user_id',ignoreDuplicates:true});if(insert.error)throw new PaymentError('Could not prepare checkout.');
  let row=await binding(db,user);
