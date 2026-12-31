@@ -74,3 +74,44 @@ export function reconcile(entries:Entry[]) {
   }
   return {fees,available,balances,paid};
 }
+
+
+// Forecast only. No wallet writes, scale uploads or payment requests.
+export const scaleCents = 3999;
+export const reservePerCycle = pilot.seats * pilot.cap;
+
+export function forecast(readings: Reading[], goalTenths: number, settleAtEnd: boolean) {
+  if (readings.some(r => r.verified && (r.day >= pilot.days || r.period > 3))) {
+    throw Error('Outside pilot');
+  }
+  // Validate chronology before slicing by the supplied billing periods.
+  estimate(readings, goalTenths);
+  let fees = 0, earned = 0, paid = 0;
+  const months = [1, 2, 3].map(period => {
+    const total = estimate(readings.filter(r => r.period <= period), goalTenths);
+    const credit = total.earnedCents - earned;
+    earned = total.earnedCents;
+    const due = payoutCents(earned - paid, period === 3 && settleAtEnd);
+    paid += due;
+    const fee = priceCents(period, true);
+    fees += fee;
+    return {period, fee, credit, due, balance: earned - paid};
+  });
+  return {months, fees, earned, paid, balance: earned - paid, cost: fees + scaleCents - paid};
+}
+
+// Synthetic weekly readings only. No member measurements are needed.
+export function exampleForecast(example: 'weekly' | 'gap' | 'flat' | 'small', settleAtEnd: boolean) {
+  const readings: Reading[] = [];
+  for (let week = 0; week <= 12; week++) {
+    if (example === 'gap' && (week === 10 || week === 11)) continue;
+    readings.push({
+      id: 'sample-' + week,
+      day: week * 7,
+      period: 1 + Math.floor(week * 7 / 30),
+      tenths: 2000 - (example === 'flat' ? 0 : 10 * (example === 'small' ? Math.min(week, 4) : week)),
+      verified: true
+    });
+  }
+  return forecast(readings, 1800, settleAtEnd);
+}
