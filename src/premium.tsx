@@ -47,7 +47,7 @@ export default function Premium({signedIn}:{signedIn:boolean}){
     if(signedIn)void interest().then(()=>checkBilling());
   },[signedIn]);
   return <section id="premium" className="panel" style={{background:'#10271f',color:'white',borderRadius:20}}>
-    <strong style={{color:'#c1f658',letterSpacing:2}}>A1SF PREMIUM · {billing.linked||billing.canStart?"PILOT":"COMING SOON"}</strong>
+    <strong style={{color:'#c1f658',letterSpacing:2}}>A1SF PREMIUM · {billing.linked||billing.canStart?"PILOT":"MEMBERSHIP"}</strong>
     <h2 style={{fontSize:'clamp(36px,7vw,62px)',lineHeight:1.1,marginTop:14,color:'white'}}>EarnFit</h2>
     <p style={{color:'white'}}>A {pilot.days}-day pilot for {pilot.seats} adults. Earn $1 per verified pound to start, up to $10 per billing month. Rewards never cover the full fee.</p>
     <div style={{padding:20,background:'#203f34',borderRadius:14}}>
@@ -75,7 +75,7 @@ export default function Premium({signedIn}:{signedIn:boolean}){
         <button className="button primary" disabled={busy||!consent||!!billingError} onClick={()=>checkBilling(true)}>Continue to PayPal</button>
       </>}
     </>:<>
-    <p style={{color:'white'}}>The waitlist is free. Joining records interest only, with no guaranteed spot, subscription or rewards. Workouts and meal plans remain free.</p>
+    <p style={{color:'white'}}>{signedIn ? 'If checkout is unavailable, you can join the free waitlist. Joining does not start a subscription or reserve a spot.' : 'Sign in to check availability and continue to PayPal. Workouts and meal plans remain free.'}</p>
     {!signedIn?<><a className="button primary" href="/login?earnfit=1">Sign in to join</a><a style={{color:'white'}} href="/login?mode=signup&earnfit=1">Create a free account</a></>:
     error?<><span role="alert">Couldn’t confirm your waitlist status. </span><button disabled={busy} onClick={()=>interest()}>Check again</button></>:
     joined===null?<span role="status">Checking waitlist…</span>:joined?
