@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {exampleForecast,scaleCents,pilot,priceCents,rate} from '../lib/premium';
+import {exampleForecast,pilot,priceCents,rate} from '../lib/premium';
 const usd=(n:number)=>'$'+(n/100).toFixed(2);
 
 export default function Premium({signedIn}:{signedIn:boolean}){
@@ -28,7 +28,7 @@ export default function Premium({signedIn}:{signedIn:boolean}){
     <div style={{padding:20,background:'#203f34',borderRadius:14}}>
       <strong style={{fontSize:26,color:'#c1f658'}}>{usd(priceCents(1,true))}/month</strong>
       <p style={{color:'white'}}>Founding price for three payments. Then {usd(priceCents(4,true))}/month if you continue. Planned benefits include 10% off eligible shop items.</p>
-      <span>A linked A1SF scale will be required. Estimated separate cost: {usd(scaleCents)}. No purchase today.</span>
+      <span>Use your own scale. Log a display photo in the app’s EarnFit tab. No new scale required. Photo logs are not verified rewards.</span>
     </div>
     <details style={{margin:'20px 0'}}>
       <summary style={{cursor:'pointer',fontWeight:700}}>How rewards would work</summary>
@@ -78,11 +78,11 @@ function PilotPreview() {
           <strong>Month {m.period} · {usd(m.fee)} fee</strong>
           <div>Earned {usd(m.credit)} · Payout {usd(m.due)} · Left {usd(m.balance)}</div>
         </div>)}
-        <p style={{color:'white'}}>Fees {usd(demo.fees)} + estimated scale {usd(scaleCents)} − payouts {usd(demo.paid)}</p>
+        <p style={{color:'white'}}>Fees {usd(demo.fees)} − payouts {usd(demo.paid)}</p>
         <strong style={{color:'#c1f658',fontSize:22}}>Estimated net cost: {usd(demo.cost)}</strong>
         <p style={{color:'white'}}>{end?'Cancellation settles any remaining rewards.':'Unpaid rewards roll over. Continuing would cost '+usd(priceCents(4,true))+' per month.'}</p>
       </div>
-      <small>Assumes three 30-day billing cycles and successful payouts. Excludes shipping, taxes and shop discounts.</small>
+      <small>Assumes three 30-day billing cycles and successful payouts. Excludes taxes and shop discounts.</small>
     </div>
   </details>;
 }

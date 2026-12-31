@@ -35,13 +35,13 @@ test('fees cannot back a hold; isolate member balances and replay safely',()=>{
  assert.equal(result.fees,1499);
 });
 
-test('three founder cycles: pay once after rollover and include scale cost', () => {
+test('three founder cycles: pay once after rollover and no scale purchase', () => {
   const demo = exampleForecast('weekly', false);
   assert.deepEqual(demo.months.map(m => m.credit), [400,400,600]);
   assert.deepEqual(demo.months.map(m => m.due), [0,0,1400]);
   assert.equal(demo.fees,4497);
-  assert.equal(demo.cost,7096);
-  assert.equal(exampleForecast('flat',false).cost,8496);
+  assert.equal(demo.cost,3097);
+  assert.equal(exampleForecast('flat',false).cost,4497);
   assert.equal(reservePerCycle,25000);
 });
 test('gap resets only the tier; cancellation settles the remaining cents once', () => {
@@ -49,7 +49,7 @@ test('gap resets only the tier; cancellation settles the remaining cents once', 
   const r = [reading('a',2000,0),reading('b',1960,14)];
   const open = forecast(r,1800,false);
   assert.equal(open.balance,400);
-  assert.equal(exampleForecast("small",true).cost,8096);
+  assert.equal(exampleForecast("small",true).cost,4097);
   assert.equal(open.paid,0);
   const closed = forecast(r,1800,true);
   assert.equal(closed.balance,0);

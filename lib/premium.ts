@@ -9,7 +9,7 @@ export function payoutCents(balance:number,cancelled=false){
 }
 export function rate(pounds:number){return Math.min(5,1+Math.floor(pounds/10))}
 // Model only: periods refer to paid billing months, day is elapsed UTC days.
-// Trusted scale verification, eligibility, and an approved goal are prerequisites.
+// Independent photo review, eligibility, and an approved goal are prerequisites.
 type Reading={id:string;tenths:number;day:number;period:number;verified:boolean};
 export function estimate(readings:Reading[],goalTenths:number){
   if(!Number.isSafeInteger(goalTenths)||goalTenths<=0)throw Error('Invalid goal');
@@ -77,7 +77,6 @@ export function reconcile(entries:Entry[]) {
 
 
 // Forecast only. No wallet writes, scale uploads or payment requests.
-export const scaleCents = 3999;
 export const reservePerCycle = pilot.seats * pilot.cap;
 
 export function forecast(readings: Reading[], goalTenths: number, settleAtEnd: boolean) {
@@ -97,7 +96,7 @@ export function forecast(readings: Reading[], goalTenths: number, settleAtEnd: b
     fees += fee;
     return {period, fee, credit, due, balance: earned - paid};
   });
-  return {months, fees, earned, paid, balance: earned - paid, cost: fees + scaleCents - paid};
+  return {months, fees, earned, paid, balance: earned - paid, cost: fees - paid};
 }
 
 // Synthetic weekly readings only. No member measurements are needed.
