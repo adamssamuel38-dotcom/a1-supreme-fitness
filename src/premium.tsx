@@ -32,9 +32,38 @@ export default function Premium({signedIn}:{signedIn:boolean}){
     </div>
     <details style={{margin:'20px 0'}}>
       <summary style={{cursor:'pointer',fontWeight:700}}>How rewards work</summary>
-      <ul>{[0,10,20,30,40].map(n=><li key={n}>{n===40?'41+':(n+1)+'–'+(n+10)} lb: ${rate(n)} per new whole pound</li>)}</ul>
-      <p style={{color:'white'}}>Only new verified losses toward your approved goal count. Regained pounds cannot earn twice. Amounts above the monthly cap do not carry over.</p>
-      <p style={{color:'white'}}>After 21 days without a verified weigh-in, your rate resets to $1. Earned balances stay yours. We’ll review rewards manually each month. Payouts start at $10. Smaller balances roll over or settle at cancellation.</p>
+      <div style={{lineHeight:1.55,marginTop:16,color:'white'}}>
+        <strong style={{color:'#c1f658',fontSize:19}}>How do I earn rewards?</strong>
+        <ol style={{paddingLeft:22,listStyle:'decimal'}}>
+          <li><strong>Join EarnFit.</strong> You must be 18 or older. Membership costs {usd(pilot.regular)} a month.</li>
+          <li><strong>Show your starting weight.</strong> Upload a clear photo of the number on your scale in the EarnFit tab. We check your photo and use that weight as your starting point.</li>
+          <li><strong>Keep checking in.</strong> Upload a new photo each time you weigh in. You start at $1 for each new whole pound we verify toward your approved goal.</li>
+        </ol>
+        <div style={{background:'#203f34',padding:16,borderRadius:14,margin:'20px 0'}}>
+          <strong style={{color:'#c1f658',fontSize:19}}>How Alex earns $20</strong>
+          <p style={{color:'white'}}>Alex starts at 220 lbs and checks in every week. Here’s one example.</p>
+          {[[1,215,1,5],[2,210,1,5],[3,205,2,10]].map(([month,weight,dollars,earned])=>
+            <div key={month} style={{borderTop:'1px solid #618977',padding:'10px 0'}}>
+              <strong>Month {month} · {weight} lbs</strong>
+              <div>5 lbs × ${dollars} per lb = <strong style={{color:'#c1f658'}}>${earned}</strong></div>
+            </div>)}
+          <div style={{borderTop:'1px solid #618977',paddingTop:12}}>Alex lost <strong>15 lbs</strong> and earned <strong>$20</strong>. After the first 10 lbs, each new pound was worth $2.</div>
+        </div>
+        <strong style={{color:'#c1f658',fontSize:19}}>What is each pound worth?</strong>
+        <p style={{color:'white'}}>Every 10 new pounds, your rate goes up by $1, up to $5 per pound.</p>
+        {[0,10,20,30,40].map(n=><div key={n} style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:6,padding:'9px 0',borderBottom:'1px solid #496258'}}>
+          <span>{n===40?'Pound 41 and up':'Pounds '+(n+1)+'–'+(n+10)}</span><strong>${rate(n)} each</strong>
+        </div>)}
+        <div style={{marginTop:22}}><strong style={{color:'#c1f658',fontSize:19}}>When do I get paid?</strong></div>
+        <p style={{color:'white'}}><strong>Cash payouts are currently on hold.</strong> Earning a reward adds it to your balance. A payout is when we send you the money.</p>
+        <p style={{color:'white'}}>We review rewards each month. Once payouts begin, you qualify when your balance reaches <strong>$10</strong>. If you earn $5 one month and $5 the next, you have $10 ready for review. Smaller balances carry over. If you cancel, we’ll include any remaining balance in your final payout.</p>
+        <strong style={{color:'#c1f658',fontSize:19}}>What else should I know?</strong>
+        <ul style={{paddingLeft:20,listStyle:'disc'}}>
+          <li><strong>You can earn up to $10 per billing month.</strong> Anything above that limit doesn’t carry over. Rewards are separate from your membership fee.</li>
+          <li><strong>Each pound counts once.</strong> If you gain a pound back and lose it again, you don’t earn twice for it.</li>
+          <li><strong>Keep checking in.</strong> After 21 days without a verified weigh-in, your rate goes back to $1 per pound. You keep what you already earned.</li>
+        </ul>
+      </div>
     </details>
     {inspect&&!signedIn&&<p style={{color:'white'}}>Sign in with your A1SF owner account, then open this plan check link again.</p>}
     {diagnostic&&<p role="status" style={{color:'white'}}>{diagnostic}</p>}
