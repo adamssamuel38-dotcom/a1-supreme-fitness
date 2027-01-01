@@ -5,58 +5,33 @@ const usd=(n:number)=>'$'+(n/100).toFixed(2);
 export default function Premium({signedIn}:{signedIn:boolean}){
   const inspect=new URLSearchParams(location.search).has('checkPlan');
   const [diagnostic,setDiagnostic]=useState('');
-  const [billing,setBilling]=useState<{canStart?:boolean;linked?:boolean;paid?:boolean;status?:string}>({});
-  const [billingError,setBillingError]=useState('');
-  const [consent,setConsent]=useState(false);
-  async function checkBilling(start=false){
-    setBusy(true);setBillingError('');
-    try{
-      const res=await fetch('/api/earnfit/billing'+(inspect&&!start?'?check=1':''),{cache:'no-store',method:start?'POST':'GET',
-        headers:{'Content-Type':'application/json'},
-        body:start?JSON.stringify({adult:consent,monthlyUSD:pilot.regular}):undefined});
-      const info=await res.json();
-      if(!res.ok)throw Error();
-      if(inspect&&!start&&typeof info.configured==='boolean'){
-        setDiagnostic(!info.configured?'Live PayPal credentials are missing.':info.valid?'PayPal confirms the active $19.99 monthly plan and billing settings. This check did not charge anyone.':'PayPal plan settings do not match. Check the price, billing interval, taxes and missed payments.');
-        return;
-      }
-      if(start){
-        const link=new URL(info.approvalUrl);
-        if(link.origin!=='https://www.paypal.com')throw Error();
-        location.assign(link.href);
-      }else setBilling(info);
-    }catch{setBillingError(inspect?'Unable to check the plan. Verify the PayPal live app credentials and plan ownership.':'Could not verify payment status. Check PayPal before trying again.')}
-    finally{setBusy(false)}
-  }
-  const [joined,setJoined]=useState<boolean|null>(null);
-  const [busy,setBusy]=useState(false);
-  const [adult,setAdult]=useState(false);
-  const [error,setError]=useState(false);
-  async function interest(method='GET'){
-    setBusy(true);setError(false);
-    try{
-      const res=await fetch('/api/earnfit/interest',{method,cache:'no-store',
-        headers:{'Content-Type':'application/json'},body:method==='POST'?JSON.stringify({adult}):undefined});
-      const data=await res.json();
-      if(!res.ok||typeof data.joined!=='boolean')throw Error();
-      setJoined(data.joined);setAdult(false);
-    }catch{setError(true)}finally{setBusy(false)}
-  }
+  const checkout='https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=P-82A993661R953534BNM3M3EA';
   useEffect(()=>{
     if(location.hash==='#premium')document.getElementById('premium')?.scrollIntoView();
-    if(signedIn)void interest().then(()=>checkBilling());
-  },[signedIn]);
+    if(!signedIn||!inspect)return;
+    fetch('/api/earnfit/billing?check=1',{cache:'no-store'}).then(async res=>{
+      if(!res.ok)throw Error();
+      const info=await res.json();
+      if(typeof info.configured==='boolean')setDiagnostic(!info.configured?'Automatic payment matching is unavailable. Live PayPal credentials are missing. Hosted checkout uses manual matching.':info.valid?'PayPal confirms the active $19.99 monthly plan. Hosted payments still require manual matching.':'Check the PayPal price, billing interval, taxes and missed payment settings.');
+    }).catch(()=>setDiagnostic('The automatic plan check is unavailable. Review subscriptions in PayPal.'));
+  },[signedIn,inspect]);
   return <section id="premium" className="panel" style={{background:'#10271f',color:'white',borderRadius:20}}>
-    <strong style={{color:'#c1f658',letterSpacing:2}}>A1SF PREMIUM · {billing.linked||billing.canStart?"PILOT":"MEMBERSHIP"}</strong>
+    <strong style={{color:'#c1f658',letterSpacing:2}}>A1SF PREMIUM · MEMBERSHIP</strong>
     <h2 style={{fontSize:'clamp(36px,7vw,62px)',lineHeight:1.1,marginTop:14,color:'white'}}>EarnFit</h2>
-    <p style={{color:'white'}}>A {pilot.days}-day pilot for {pilot.seats} adults. Earn $1 per verified pound to start, up to $10 per billing month. Rewards never cover the full fee.</p>
+    <p style={{color:'white'}}>For adults 18+ · {pilot.seats} pilot spots · {pilot.days} days. Earn $1 per verified pound to start, up to $10 per billing month. Rewards never cover the full fee.</p>
     <div style={{padding:20,background:'#203f34',borderRadius:14}}>
       <strong style={{fontSize:26,color:'#c1f658'}}>{usd(priceCents(1))}/month</strong>
-      <p style={{color:'white'}}>Same price from the first payment. Renews monthly until canceled. Planned benefits include 10% off eligible shop items.</p>
-      <span>Use your own scale. Log a display photo in the app’s EarnFit tab. No new scale required. Photo logs are not verified rewards.</span>
+      <p style={{color:'white'}}>Billed today and every month until you cancel in PayPal, including after the pilot. Cancel before your next billing date to avoid renewal.</p>
+      <a className="button" style={{display:'flex',background:'#c1f658',color:'#10271f',margin:'18px 0 10px',textAlign:'center',fontSize:17}} href={checkout} rel="noreferrer" referrerPolicy="no-referrer">Subscribe with PayPal · $19.99/month</a>
+      <div style={{fontSize:14,lineHeight:1.55}}>No A1SF login required to pay. By continuing, you confirm you’re 18 or older. Review the amount and approve the subscription on PayPal.</div>
+    </div>
+    <div style={{lineHeight:1.55}}>
+      <p style={{color:'white'}}><strong>Already paid?</strong> Don’t subscribe twice. Keep your PayPal receipt. A1SF matches payments manually using your PayPal email. Your app status won’t update automatically.</p>
+      {signedIn?<a href="/app" style={{color:'#c1f658'}}>Open my A1SF account →</a>:<><p style={{color:'white'}}>After paying, use the same email for your A1SF account to log weigh-ins.</p><a style={{color:'#c1f658'}} href="/login?mode=signup">Create an account</a> · <a style={{color:'#c1f658'}} href="/login">Sign in</a></>}
+      <p><a style={{color:'#c1f658'}} href="https://www.paypal.com/myaccount/autopay/" rel="noreferrer">Manage or cancel in PayPal</a></p>
     </div>
     <details style={{margin:'20px 0'}}>
-      <summary style={{cursor:'pointer',fontWeight:700}}>How rewards would work</summary>
+      <summary style={{cursor:'pointer',fontWeight:700}}>How rewards work</summary>
       <ul>{[0,10,20,30,40].map(n=><li key={n}>{n===40?'41+':(n+1)+'–'+(n+10)} lb: ${rate(n)} per new whole pound</li>)}</ul>
       <p style={{color:'white'}}>Only new verified losses toward your approved goal count. Regained pounds cannot earn twice. Amounts above the monthly cap do not carry over.</p>
       <p style={{color:'white'}}>After 21 days without a verified weigh-in, your rate resets to $1. Earned balances stay yours. We’ll review rewards manually each month. Payouts start at $10. Smaller balances roll over or settle at cancellation.</p>
@@ -64,25 +39,6 @@ export default function Premium({signedIn}:{signedIn:boolean}){
     {inspect&&!signedIn&&<p style={{color:'white'}}>Sign in with your A1SF owner account, then open this plan check link again.</p>}
     {diagnostic&&<p role="status" style={{color:'white'}}>{diagnostic}</p>}
     <PilotPreview />
-    {billingError&&<p role="alert" style={{color:'white'}}>{billingError}</p>}
-    {signedIn&&(billing.linked||billing.canStart)?<>
-      {billing.linked&&<><p role="status" style={{color:'white'}}>{billing.paid?'Payment verified for the current period.':'No current payment verified.'} {billing.status}</p>
-        <button className="button" disabled={busy} onClick={()=>checkBilling()}>Check payment again</button>
-        <a style={{color:'white'}} href="https://www.paypal.com/myaccount/autopay/">Manage in PayPal</a></>}
-      {billing.canStart&&!billing.paid&&<>
-        <label style={{display:'block',color:'white'}}><input type="checkbox" style={{width:'auto'}} checked={consent} onChange={e=>setConsent(e.target.checked)}/>
-         I’m 18 or older and agree to {usd(pilot.regular)} today and monthly until canceled. Cancel in PayPal before renewal. Rewards require verification and are capped at $10 per billing month.</label>
-        <button className="button primary" disabled={busy||!consent||!!billingError} onClick={()=>checkBilling(true)}>Continue to PayPal</button>
-      </>}
-    </>:<>
-    <p style={{color:'white'}}>{signedIn ? 'If checkout is unavailable, you can join the free waitlist. Joining does not start a subscription or reserve a spot.' : 'Sign in to check availability and continue to PayPal. Workouts and meal plans remain free.'}</p>
-    {!signedIn?<><a className="button primary" href="/login?earnfit=1">Sign in to join</a><a style={{color:'white'}} href="/login?mode=signup&earnfit=1">Create a free account</a></>:
-    error?<><span role="alert">Couldn’t confirm your waitlist status. </span><button disabled={busy} onClick={()=>interest()}>Check again</button></>:
-    joined===null?<span role="status">Checking waitlist…</span>:joined?
-    <><strong role="status">You’re on the EarnFit waitlist.</strong> <button className="button" disabled={busy} onClick={()=>interest('DELETE')}>Leave waitlist</button></>:
-    <><label style={{color:'white',display:'block'}}><input type="checkbox" style={{width:'auto'}} checked={adult} onChange={e=>setAdult(e.target.checked)}/> I’m 18 or older.</label>
-    <button className="button primary" disabled={busy||!adult} onClick={()=>interest('POST')}>Join the free waitlist</button></>}
-    </>}
   </section>;
 }
 
