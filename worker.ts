@@ -31,9 +31,10 @@ export default {async fetch(req:Request,env:Env){
    if(error||!data.session)response=json({error:'Sign-in failed. Check your email and password, and confirm your email first.'},400);
    else{setSession(data.session);response=json({next:safePath(b.next)});}
   }else if(action==='signup'){
-   const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:url.origin+'/login'}});
+   const premium=b.next==='/membership#premium';
+   const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:url.origin+(premium?'/login?earnfit=1':'/login')}});
    if(error)response=json({error:'Account creation is unavailable. Please try again later or sign in if you already have an account.'},400);
-   else {if(data.session)setSession(data.session);response=json({message:'Check your email to confirm your account. Then sign in to open your free app.',next:data.session?'/app':null});}
+   else {if(data.session)setSession(data.session);response=json({message:premium?'Confirm your email, then return to EarnFit. You have not been charged.':'Check your email to confirm your account. Then sign in to open your free app.',next:data.session?(premium?'/membership#premium':'/app'):null});}
   }else if(action==='recover'){
    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:url.origin+'/login?mode=reset'});
    response=error?json({error:'Password recovery is temporarily unavailable. Please try again later.'},503):json({message:'If an account matches that email, a password reset link will be sent.'});
