@@ -2,7 +2,16 @@ import {useEffect,useState} from 'react';
 import {exampleForecast,pilot,priceCents,rate} from '../lib/premium';
 const usd=(n:number)=>'$'+(n/100).toFixed(2);
 
+function record(event:'landing'|'checkout_click'){
+ const q=new URLSearchParams(location.search);
+ const body=JSON.stringify({event,source:q.get('utm_source'),campaign:q.get('utm_campaign')});
+ void fetch('/api/earnfit/event',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});
+}
 export default function Premium({signedIn}:{signedIn:boolean}){
+  useEffect(()=>{
+    if(location.pathname!=='/membership'||document.documentElement.dataset.earnfitSeen)return;
+    document.documentElement.dataset.earnfitSeen='1';record('landing');
+  },[]);
   const inspect=new URLSearchParams(location.search).has('checkPlan');
   const [diagnostic,setDiagnostic]=useState('');
   const checkout='https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=P-82A993661R953534BNM3M3EA';
@@ -18,11 +27,11 @@ export default function Premium({signedIn}:{signedIn:boolean}){
   return <section id="premium" className="panel" style={{background:'#10271f',color:'white',borderRadius:20}}>
     <strong style={{color:'#c1f658',letterSpacing:2}}>A1SF PREMIUM · MEMBERSHIP</strong>
     <h2 style={{fontSize:'clamp(36px,7vw,62px)',lineHeight:1.1,marginTop:14,color:'white'}}>EarnFit</h2>
-    <p style={{color:'white'}}>For adults 18+ · {pilot.seats} pilot spots · {pilot.days} days. Earn $1 per verified pound to start, up to $10 per billing month. Rewards never cover the full fee.</p>
+    <p style={{color:'white'}}>For adults 18+ · {pilot.seats} pilot spots · {pilot.days} days. Earn $1 per verified pound to start, up to $10 per billing month. Rewards never cover the full fee.</p><p style={{color:"#c1f658"}}><strong>Cash payouts are on hold.</strong> Rewards build a balance and do not reduce your monthly charge.</p>
     <div style={{padding:20,background:'#203f34',borderRadius:14}}>
       <strong style={{fontSize:26,color:'#c1f658'}}>{usd(priceCents(1))}/month</strong>
       <p style={{color:'white'}}>Billed today and every month until you cancel in PayPal, including after the pilot. Cancel before your next billing date to avoid renewal.</p>
-      <a className="button" style={{display:'flex',background:'#c1f658',color:'#10271f',margin:'18px 0 10px',textAlign:'center',fontSize:17}} href={checkout} rel="noreferrer" referrerPolicy="no-referrer">Subscribe with PayPal · $19.99/month</a>
+      <a className="button" style={{display:'flex',background:'#c1f658',color:'#10271f',margin:'18px 0 10px',textAlign:'center',fontSize:17}} onClick={()=>record('checkout_click')} href={checkout} rel="noreferrer" referrerPolicy="no-referrer">Subscribe with PayPal · $19.99/month</a>
       <div style={{fontSize:14,lineHeight:1.55}}>No A1SF login required to pay. By continuing, you confirm you’re 18 or older. Review the amount and approve the subscription on PayPal.</div>
     </div>
     <div style={{lineHeight:1.55}}>
