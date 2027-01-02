@@ -10,6 +10,22 @@ export default {async fetch(req:Request,env:Env){
  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(req.method!=='GET'&&req.headers.get('origin')!==url.origin)return json({error:'Please submit through this website.'},403);
  const sb=createClient(env.SUPABASE_URL,env.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+ if(url.pathname==='/api/shop/request'||url.pathname==='/api/earnfit/event'){
+   if(req.method!=='POST')return json({error:'POST required'},405);
+   if(!req.headers.get('content-type')?.startsWith('application/json'))return json({error:'Expected JSON'},415);
+   const raw=await req.text();
+   if(raw.length>1024)return json({error:'Request too long'},413);
+   let d;try{d=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
+   if(!d||typeof d!=='object')return json({error:'Invalid request'},400);
+   if(url.pathname==='/api/shop/request'){
+     if(!["Push-up bars","Dumbbells","Resistance bands","Yoga mats","Foam rollers","Protein powder","Sea moss tablets","Vitamins","Minerals","Tongkat Ali","Ashwagandha","Ginseng","Electrolytes"].includes(d.product)||typeof d.email!=='string'||d.email.length>254||!/^\S+@[^\s@]+\.\S+$/.test(d.email.trim())||!Number.isInteger(d.quantity)||d.quantity<1||d.quantity>10)return json({error:'Check email and quantity'},400);
+     const {error}=await sb.from('shop_requests').insert({product:d.product,email:d.email.trim().toLowerCase(),quantity:d.quantity});
+     return error?json({error:'Could not save request'},503):json({received:true},201);
+   }
+   if(!['landing','checkout_click'].includes(d.event))return json({error:'Invalid event'},400);
+   const {error}=await sb.from('earnfit_events').insert({event:d.event,source:['instagram','facebook','tiktok'].includes(d.source)?d.source:'other',campaign:d.campaign==='earnfit_jan'?d.campaign:'other'});
+   return error?json({recorded:false},503):json({recorded:true},201);
+ }
  const cookies=readCookies(req);
  const setSession=(s:any)=>{pending.push(cookie('__Host-a1-access',s.access_token,s.expires_in||3600),cookie('__Host-a1-refresh',s.refresh_token,30*86400));};
  const clear=()=>pending.push(cookie('__Host-a1-access','',0),cookie('__Host-a1-refresh','',0));
